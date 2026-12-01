@@ -346,6 +346,10 @@ get_beacon_metrics <- function(
         stringr::str_detect(page_name, fixed("Comentarios en un Proyecto en OSF")) ~ "Comment on a project - OSF Support",
         stringr::str_detect(page_name, "Sign in to OSF") ~ "Sign in to OSF - OSF Support",
         TRUE ~ eng_page_name
+      ),
+      cleaned_page_link = dplyr::case_when(
+        cleaned_page_link == "https://help.osf.io/article/330-create-a-preregistration" ~ "https://help.osf.io/article/330-welcome-to-registrations",
+        TRUE ~ cleaned_page_link
       )
     )
   
