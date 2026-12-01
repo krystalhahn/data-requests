@@ -351,7 +351,8 @@ get_beacon_metrics <- function(
         cleaned_page_link == "https://help.osf.io/article/330-create-a-preregistration" ~ "https://help.osf.io/article/330-welcome-to-registrations",
         TRUE ~ cleaned_page_link
       )
-    )
+    ) %>%
+    distinct()
   
   
   # clean beacon page data
