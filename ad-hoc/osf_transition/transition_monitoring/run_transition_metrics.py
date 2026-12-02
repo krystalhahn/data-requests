@@ -1,8 +1,16 @@
 import csv
+from functools import wraps
+import sys
+import time
+
 from tqdm import tqdm
 from django.db import connection
 from django.contrib.contenttypes.models import ContentType
 from datetime import datetime, timedelta
+
+import json
+import requests
+import os
 
 def timeit(func):
     """Decorator to measure the execution time of a function (in minutes)."""
@@ -17,10 +25,6 @@ def timeit(func):
         return result
 
     return wrapper
-
-start_date = (
-    datetime.strptime(backup_cutoff, "%Y-%m-%d") - timedelta(weeks=2)
-).strftime("%Y-%m-%d")
 
 @timeit
 def get_download_events(start_date):
@@ -181,13 +185,6 @@ def fetch_helpscout_api_conversations(start_date):
 
             all_conversations.append(slim_conversation)
 
-        # # print progress every 10 pages
-        # if page % 10 == 0:
-        #     print(
-        #         f"Fetched page {page} "
-        #         f"({len(all_conversations)} conversations so far)"
-            )
-
         # stop after the last page
         if page >= total_pages:
             break
@@ -208,8 +205,15 @@ def fetch_helpscout_api_conversations(start_date):
 def main(backup_cutoff):
     print("Starting weekly data extraction...\n")
 
+    start_date = (
+        datetime.strptime(backup_cutoff, "%Y-%m-%d") - timedelta(weeks=2)
+    ).strftime("%Y-%m-%d")
+
     print("Pull download data...")
     get_download_events(start_date)
+
+    print("Pull help desk conversations...")
+    fetch_helpscout_api_conversations(start_date)
 
     print("\nWeekly data extraction completed.")
 
