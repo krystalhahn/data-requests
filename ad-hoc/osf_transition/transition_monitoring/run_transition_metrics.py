@@ -96,7 +96,7 @@ def get_download_events(start_date):
     print(f"Output written to {filename}")
 
 @timeit
-def fetch_helpscout_api_conversations():
+def fetch_helpscout_api_conversations(start_date):
     HELP_SCOUT_TOKEN = os.environ["HELP_SCOUT_TOKEN"]
 
     BASE_URL = "https://api.helpscout.net/v2/conversations/"
@@ -117,7 +117,7 @@ def fetch_helpscout_api_conversations():
             params={
                 "page": page,
                 "status": "all",
-                "query": "(createdAt:[2026-08-08T00:00:00Z TO *])",
+                "query": f"(createdAt:[{start_date}T00:00:00Z TO *])",
                 "embed": "threads",
             }
         )

@@ -1,6 +1,12 @@
+# example argument
+# python3 ~/fetch_helpscout_api_conversations.py start_date
+
 import json
 import requests
 import os
+import sys
+
+start_date = sys.argv[1]
 
 HELP_SCOUT_TOKEN = os.environ["HELP_SCOUT_TOKEN"]
 
@@ -22,7 +28,7 @@ while True:
         params={
             "page": page,
             "status": "all",
-            "query": "(createdAt:[2026-08-08T00:00:00Z TO *])",
+            "query": f"(createdAt:[{start_date}T00:00:00Z TO *])",
             "embed": "threads",
         }
     )
