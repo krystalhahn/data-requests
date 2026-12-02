@@ -208,11 +208,13 @@ def fetch_helpscout_api_article_views():
 
     BASE_URL = "https://api.helpscout.net/v2/reports/docs"
 
-    START_DATE = "2026-11-22T00:00:00Z"
-    END_DATE = "2026-11-28T23:59:59Z"
+    cutoff = datetime.strptime(backup_cutoff, "%Y-%m-%d")
 
-    PREVIOUS_START_DATE = "2026-11-15T00:00:00Z"
-    PREVIOUS_END_DATE = "2026-11-21T23:59:59Z"
+    START_DATE = (cutoff - timedelta(days=7)).strftime("%Y-%m-%dT00:00:00Z")
+    END_DATE = (cutoff - timedelta(days=1)).strftime("%Y-%m-%dT23:59:59Z")
+
+    PREVIOUS_START_DATE = (cutoff - timedelta(days=14)).strftime("%Y-%m-%dT00:00:00Z")
+    PREVIOUS_END_DATE = (cutoff - timedelta(days=8)).strftime("%Y-%m-%dT23:59:59Z")
 
     headers = {
         "Authorization": f"Bearer {HELP_SCOUT_TOKEN}",
@@ -283,7 +285,7 @@ def main(backup_cutoff):
     fetch_helpscout_api_conversations(start_date)
 
     print("Pull help desk top article views...")
-    fetch_helpscout_api_article_views()
+    fetch_helpscout_api_article_views(backup_cutoff)
 
     print("\nWeekly data extraction completed.")
 

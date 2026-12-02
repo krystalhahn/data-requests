@@ -1,19 +1,25 @@
-# adjust current and previous week start and end dates
+# example argument
+# python3 ~/fetch_helpscout_api_article_views.py backup_cutoff
 
 import json
 import requests
 import os
+import sys
+from datetime import datetime, timedelta
 
+backup_cutoff = sys.argv[1]
 
 HELP_SCOUT_TOKEN = os.environ["HELP_SCOUT_TOKEN"]
 
 BASE_URL = "https://api.helpscout.net/v2/reports/docs"
 
-START_DATE = "2026-08-09T00:00:00Z"
-END_DATE = "2026-08-15T23:59:59Z"
+cutoff = datetime.strptime(backup_cutoff, "%Y-%m-%d")
 
-PREVIOUS_START_DATE = "2026-08-02T00:00:00Z"
-PREVIOUS_END_DATE = "2026-08-08T23:59:59Z"
+START_DATE = (cutoff - timedelta(days=7)).strftime("%Y-%m-%dT00:00:00Z")
+END_DATE = (cutoff - timedelta(days=1)).strftime("%Y-%m-%dT23:59:59Z")
+
+PREVIOUS_START_DATE = (cutoff - timedelta(days=14)).strftime("%Y-%m-%dT00:00:00Z")
+PREVIOUS_END_DATE = (cutoff - timedelta(days=8)).strftime("%Y-%m-%dT23:59:59Z")
 
 headers = {
     "Authorization": f"Bearer {HELP_SCOUT_TOKEN}",
