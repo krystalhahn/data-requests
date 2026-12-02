@@ -11,6 +11,8 @@ from datetime import datetime, timedelta
 import json
 import requests
 import os
+import io
+
 
 def timeit(func):
     """Decorator to measure the execution time of a function (in minutes)."""
@@ -281,7 +283,7 @@ def get_weekly_active_users(backup_cutoff):
 
     end_y, end_m, end_d = map(int, backup_cutoff.split("-"))
     end = timezone.datetime(end_y, end_m, end_d, tzinfo=pytz.utc)
-    start = end - datetime.timedelta(days=7)
+    start = end - timedelta(days=7)
 
     print("Counting logins...")
     t0 = time.time()
@@ -326,7 +328,7 @@ def get_weekly_nodes_created(backup_cutoff, source):
 
     end_y, end_m, end_d = map(int, backup_cutoff.split("-"))
     end = timezone.datetime(end_y, end_m, end_d, tzinfo=pytz.utc)
-    start = end - datetime.timedelta(days=7)
+    start = end - timedelta(days=7)
 
     if source == "from_field":
         nodes = Node.objects.filter(created__gte=start, created__lt=end)
@@ -396,7 +398,7 @@ def get_weekly_nodes_deleted(backup_cutoff, source):
 
     end_y, end_m, end_d = map(int, backup_cutoff.split("-"))
     end = timezone.datetime(end_y, end_m, end_d, tzinfo=pytz.utc)
-    start = end - datetime.timedelta(days=7)
+    start = end - timedelta(days=7)
 
     if source == "from_field":
         nodes = Node.objects.filter(deleted__gte=start, deleted__lt=end)
@@ -516,7 +518,7 @@ def get_weekly_nodes_made_public(backup_cutoff, exclude_later_made_private):
 
     end_y, end_m, end_d = map(int, backup_cutoff.split("-"))
     end = timezone.datetime(end_y, end_m, end_d, tzinfo=pytz.utc)
-    start = end - datetime.timedelta(days=7)
+    start = end - timedelta(days=7)
 
     # specifically  "made_public" log is not followed by a "made_private" log
     if exclude_later_made_private:
