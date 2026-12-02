@@ -44,7 +44,12 @@ def get_ppp_admins(provider, n=None, batch_size=500):
 
             preprint_guid, preprint_version = p._id.split('_', 1)
 
-            for c in p._contributors.all():
+            admin_contributors = [
+                c for c in p._contributors.all()
+                if p.is_admin_contributor(c)
+            ]
+
+            for c in admin_contributors:
                 writer.writerow({
                     'preprint_guid_ver': p._id,
                     'preprint_guid': preprint_guid,
