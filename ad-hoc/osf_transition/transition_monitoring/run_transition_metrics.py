@@ -938,7 +938,7 @@ def get_weekly_nodes_made_public(backup_cutoff, exclude_later_made_private):
 
     print(f"Output written to {filename}")
 
-def run_extraction(description, func, *args, **kwargs):
+def try_extraction(description, func, *args, **kwargs):
     print(f"\n{description}")
 
     try:
@@ -954,39 +954,39 @@ def main(backup_cutoff):
         datetime.strptime(backup_cutoff, "%Y-%m-%d") - timedelta(weeks=2)
     ).strftime("%Y-%m-%d")
 
-    run_extraction("Count users who logged in since transition...", 
+    try_extraction("Count users who logged in since transition...", 
                     count_weekly_user_logins, backup_cutoff)
     
-    run_extraction("Pull download data...", 
+    try_extraction("Pull download data...", 
                     get_download_events, start_date)
 
-    run_extraction("Pull help desk conversations...", 
+    try_extraction("Pull help desk conversations...", 
                     fetch_helpscout_api_conversations, start_date)
 
-    run_extraction("Pull help desk article views...", 
+    try_extraction("Pull help desk article views...", 
                     fetch_helpscout_api_article_views, backup_cutoff)
 
     print("\nPull aggregated node and user actions...")
 
-    run_extraction("    Count active users...", 
+    try_extraction("    Count active users...", 
                     get_weekly_active_users, backup_cutoff)
 
-    run_extraction("    Extract nodes created from field...", 
+    try_extraction("    Extract nodes created from field...", 
                     get_weekly_nodes_created, backup_cutoff, source="from_field")
 
-    run_extraction("    Extract nodes created from logs...", 
+    try_extraction("    Extract nodes created from logs...", 
                     get_weekly_nodes_created, backup_cutoff, source="from_logs")
 
-    run_extraction("    Extract nodes deleted from field...", 
+    try_extraction("    Extract nodes deleted from field...", 
                     get_weekly_nodes_deleted, backup_cutoff, source="from_field")
 
-    run_extraction("    Extract nodes deleted from logs...", 
+    try_extraction("    Extract nodes deleted from logs...", 
                     get_weekly_nodes_deleted, backup_cutoff, source="from_logs")
 
-    run_extraction("    Extract all nodes made public...", 
+    try_extraction("    Extract all nodes made public...", 
                     get_weekly_nodes_made_public, backup_cutoff, exclude_later_made_private=False)
 
-    run_extraction("    Extract nodes made public that were not made private later...", 
+    try_extraction("    Extract nodes made public that were not made private later...", 
                     get_weekly_nodes_made_public, backup_cutoff, exclude_later_made_private=True)
 
     print("\nWeekly data extraction completed.")
