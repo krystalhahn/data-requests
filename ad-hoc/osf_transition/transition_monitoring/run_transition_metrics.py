@@ -2,11 +2,14 @@ import csv
 from functools import wraps
 import sys
 import time
+from datetime import datetime, timedelta
+from django.utils import timezone
+import pytz
 
 from tqdm import tqdm
 from django.db import connection
 from django.contrib.contenttypes.models import ContentType
-from datetime import datetime, timedelta
+from django.db.models import Count, OuterRef, Q, Subquery, F, Func, Max, Value
 
 import json
 import requests
@@ -935,6 +938,14 @@ def get_weekly_nodes_made_public(backup_cutoff, exclude_later_made_private):
 
     print(f"Output written to {filename}")
 
+def run_extraction(description, func, *args, **kwargs):
+    print(f"\n{description}")
+
+    try:
+        func(*args, **kwargs)
+    except Exception as e:
+        print(f"    ERROR: {e}")
+
 @timeit
 def main(backup_cutoff):
     print("Starting weekly data extraction...\n")
@@ -943,40 +954,40 @@ def main(backup_cutoff):
         datetime.strptime(backup_cutoff, "%Y-%m-%d") - timedelta(weeks=2)
     ).strftime("%Y-%m-%d")
 
-    print("Count users who logged in since transition...")
-    count_weekly_user_logins(backup_cutoff)
+    run_extraction("Count users who logged in since transition...", 
+                    count_weekly_user_logins, backup_cutoff)
+    
+    run_extraction("Pull download data...", 
+                    get_download_events, start_date)
 
-    print("Pull download data...")
-    get_download_events(start_date)
+    run_extraction("Pull help desk conversations...", 
+                    fetch_helpscout_api_conversations, start_date)
 
-    print("Pull help desk conversations...")
-    fetch_helpscout_api_conversations(start_date)
+    run_extraction("Pull help desk article views...", 
+                    fetch_helpscout_api_article_views, backup_cutoff)
 
-    print("Pull help desk top article views...")
-    fetch_helpscout_api_article_views(backup_cutoff)
+    print("\nPull aggregated node and user actions...")
 
-    print("Pull aggregated node and user actions...")
+    run_extraction("    Count active users...", 
+                    get_weekly_active_users, backup_cutoff)
 
-    print("    Count active users...")
-    get_weekly_active_users(backup_cutoff)
+    run_extraction("    Extract nodes created from field...", 
+                    get_weekly_nodes_created, backup_cutoff, source="from_field")
 
-    print("\n    Extract nodes created from field...")
-    get_weekly_nodes_created(backup_cutoff, source="from_field")
+    run_extraction("    Extract nodes created from logs...", 
+                    get_weekly_nodes_created, backup_cutoff, source="from_logs")
 
-    print("\n    Extract nodes created from logs...")
-    get_weekly_nodes_created(backup_cutoff, source="from_logs")
+    run_extraction("    Extract nodes deleted from field...", 
+                    get_weekly_nodes_deleted, backup_cutoff, source="from_field")
 
-    print("\n    Extract nodes deleted from field...")
-    get_weekly_nodes_deleted(backup_cutoff, source="from_field")
+    run_extraction("    Extract nodes deleted from logs...", 
+                    get_weekly_nodes_deleted, backup_cutoff, source="from_logs")
 
-    print("\n    Extract nodes deleted from logs...")
-    get_weekly_nodes_deleted(backup_cutoff, source="from_logs")
+    run_extraction("    Extract all nodes made public...", 
+                    get_weekly_nodes_made_public, backup_cutoff, exclude_later_made_private=False)
 
-    print("\n    Extract all nodes made public...")
-    get_weekly_nodes_made_public(backup_cutoff, exclude_later_made_private=False)
-
-    print("\n    Extract nodes made public that were not made private later...")
-    get_weekly_nodes_made_public(backup_cutoff, exclude_later_made_private=True)
+    run_extraction("    Extract nodes made public that were not made private later...", 
+                    get_weekly_nodes_made_public, backup_cutoff, exclude_later_made_private=True)
 
     print("\nWeekly data extraction completed.")
 
