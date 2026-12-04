@@ -47,8 +47,9 @@ def get_users_with_no_addons_files():
     print('[2/7] Defining qualifying projects...')
 
     base_nodes = Node.objects.filter(
-        type='osf.node'
-    )
+        type='osf.node',
+        deleted__isnull=True,
+    ).exclude(spam_status__in=[1, 2])
 
     print('      Counting qualifying projects...')
     qualifying_node_count = base_nodes.count()
@@ -61,7 +62,9 @@ def get_users_with_no_addons_files():
 
     active_basefilenodes = BaseFileNode.objects.filter(
         target_content_type=node_content_type,
-        target_object_id=OuterRef('pk')
+        target_object_id=OuterRef('pk'),
+        deleted__isnull=True,
+        purged__isnull=True,
     )
 
     active_file_objects = active_basefilenodes.filter(
@@ -128,7 +131,8 @@ def get_users_with_no_addons_files():
 
     valid_regs = Registration.objects.filter(
         _contributors=OuterRef('pk'),
-    )
+        deleted__isnull=True,
+    ).exclude(spam_status__in=[1, 2])
 
     nodes_outside_file_subset = valid_nodes.exclude(
         pk__in=file_subset_ids,
