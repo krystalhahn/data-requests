@@ -1,4 +1,4 @@
-def get_users_with_no_addons_files():
+def get_user_addons_files():
     import csv
     from tqdm import tqdm
 
@@ -12,51 +12,64 @@ def get_users_with_no_addons_files():
         Value,
     )
 
-    from osf.models import BaseFileNode, Guid, Node, OSFUser, Registration
+    from osf.models import (
+        BaseFileNode,
+        Guid,
+        Node,
+        OSFUser,
+        Registration,
+    )
 
     output_path = '/tmp/registry_repository_users.csv'
 
     fieldnames = [
         'guid',
         'full_name',
-        'email_address',
-        'has_any_node_without_addons_all_basefilenodes',
-        'has_any_node_without_addons_file_objects',
-        'has_only_nodes_without_addons_all_basefilenodes',
-        'has_only_nodes_without_addons_file_objects',
-        'has_reg',
+        'username',
+        'has_valid_nodes',
+        'has_node_with_addons_files',
+        'has_registrations',
     ]
 
     # 1. Identify non-default addon relationships
-    print('[1/7] Identifying non-default addon relationships...')
+    print('[1/6] Identifying non-default addon relationships...', flush=True)
+
+    excluded_addons = {
+        'addons_osfstorage_node_settings',
+        'addons_forward_node_settings',
+        'addons_wiki_node_settings',
+    }
 
     addon_fields = [
         field.name
         for field in Node._meta.get_fields()
         if field.name.startswith('addons_')
-        and field.name != 'addons_osfstorage_node_settings'
+        and field.name not in excluded_addons
     ]
 
     no_addons_condition = Q()
+
     for addon in addon_fields:
         no_addons_condition &= Q(**{f'{addon}__isnull': True})
 
-    print(f'      Found {len(addon_fields)} non-default addon relationships.')
+    print(
+        f'      Found {len(addon_fields)} non-default addon relationships.',
+        flush=True,
+    )
 
-    # 2. Define qualifying projects
-    print('[2/7] Defining qualifying projects...')
+    # 2. Define valid projects
+    print('[2/6] Defining valid projects...', flush=True)
 
-    base_nodes = Node.objects.filter(
+    valid_nodes = Node.objects.filter(
         type='osf.node',
+        _contributors=OuterRef('pk'),
         deleted__isnull=True,
-    ).exclude(spam_status__in=[1, 2])
+    ).exclude(
+        spam_status__in=[1, 2]
+    )
 
-    print('      Counting qualifying projects...')
-    qualifying_node_count = base_nodes.count()
-    print(f'      Qualifying projects: {qualifying_node_count:,}')
-
-    # 3. Define active BaseFileNode objects and file objects
-    print('[3/7] Defining active file objects...')
+    # 3. Define active file objects
+    print('[3/6] Defining active file objects...', flush=True)
 
     node_content_type = ContentType.objects.get_for_model(Node)
 
@@ -71,106 +84,51 @@ def get_users_with_no_addons_files():
         type__iregex=r'file$',
     )
 
-    print('      File-object conditions defined.')
+    print('      Active file-object conditions defined.', flush=True)
 
-    # 4. Identify projects without non-default addons and file objects
-    print('[4/7] Identifying projects without non-default addons...')
+    # 4. Identify projects with addons or files
+    print('[4/6] Defining projects with addons or files...', flush=True)
 
-    nodes_without_addons_all = (
-        base_nodes
-        .filter(no_addons_condition)
-        .annotate(
-            has_basefilenodes=Exists(active_basefilenodes),
-        )
-        .filter(has_basefilenodes=False)
+    nodes_with_addons_or_files = valid_nodes.annotate(
+        has_file_objects=Exists(active_file_objects)
+    ).filter(
+        ~no_addons_condition | Q(has_file_objects=True)
     )
 
-    print(
-        '      Counting projects without addons or any active '
-        'BaseFileNode objects...'
-    )
-    all_basefilenode_subset_count = nodes_without_addons_all.count()
+    print('      Project conditions defined.', flush=True)
 
-    print(
-        '      Projects without addons or active BaseFileNode objects: '
-        f'{all_basefilenode_subset_count:,}'
-    )
-
-    if all_basefilenode_subset_count != 0:
-        raise RuntimeError(
-            'The all-BaseFileNode subset is no longer empty. '
-            'Review the query before exporting with the optimized logic.'
-        )
-
-    nodes_without_addons_files = (
-        base_nodes
-        .filter(no_addons_condition)
-        .annotate(
-            has_file_objects=Exists(active_file_objects),
-        )
-        .filter(has_file_objects=False)
-    )
-
-    print('      Collecting project IDs in the file-object subset...')
-
-    file_subset_ids = list(
-        nodes_without_addons_files.values_list('pk', flat=True)
-    )
-
-    print(
-        '      Projects without addons or active file objects: '
-        f'{len(file_subset_ids):,}'
-    )
-
-    # 5. Define per-user project and registration checks
-    print('[5/7] Defining user-level project and registration checks...')
-
-    valid_nodes = base_nodes.filter(
-        _contributors=OuterRef('pk'),
-    )
+    # 5. Define valid registrations
+    print('[5/6] Defining valid registrations...', flush=True)
 
     valid_regs = Registration.objects.filter(
+        type='osf.registration',
         _contributors=OuterRef('pk'),
         deleted__isnull=True,
-    ).exclude(spam_status__in=[1, 2])
-
-    nodes_outside_file_subset = valid_nodes.exclude(
-        pk__in=file_subset_ids,
+    ).exclude(
+        spam_status__in=[1, 2]
     )
 
-    print('      User-level checks defined.')
+    print('      Registration conditions defined.', flush=True)
 
-    # 6. Build the user export queryset
-    print('[6/7] Building the user export queryset...')
+    # 6. Build user export queryset
+    print('[6/6] Building user export queryset...', flush=True)
 
     target_users = (
         OSFUser.objects
+        .filter(
+            Exists(valid_nodes)
+        )
         .annotate(
-            has_reg=Exists(valid_regs),
-            has_node=Exists(valid_nodes),
-            has_any_node_without_addons_all_basefilenodes=Value(
-                False,
+            has_valid_nodes=Value(
+                True,
                 output_field=BooleanField(),
             ),
-            has_any_node_without_addons_file_objects=Exists(
-                valid_nodes.filter(pk__in=file_subset_ids),
+            has_node_with_addons_files=Exists(
+                nodes_with_addons_or_files
             ),
-            has_node_outside_file_subset=Exists(
-                nodes_outside_file_subset,
-            ),
-        )
-        .filter(
-            Q(has_node=True) | Q(has_reg=True),
+            has_registrations=Exists(valid_regs),
         )
     )
-
-    print(
-        '      Counting users with at least one qualifying project '
-        'or registration...'
-    )
-    target_user_count = target_users.count()
-
-    print(f'      Users to export: {target_user_count:,}')
 
     user_content_type = ContentType.objects.get_for_model(OSFUser)
 
@@ -193,15 +151,20 @@ def get_users_with_no_addons_files():
         .order_by('pk')
     )
 
+    print('      User export queryset ready.', flush=True)
+
     # 7. Export users
-    print('[7/7] Starting CSV export...')
-    print(f'      Output file: {output_path}')
+    print('[7/7] Starting CSV export...', flush=True)
+    print(f'      Output file: {output_path}', flush=True)
+
+    exported_count = 0
 
     with open(output_path, 'w', newline='', encoding='utf-8') as csvfile:
         writer = csv.DictWriter(
             csvfile,
             fieldnames=fieldnames,
         )
+
         writer.writeheader()
         csvfile.flush()
 
@@ -209,27 +172,20 @@ def get_users_with_no_addons_files():
 
         for user in tqdm(
             users,
-            total=target_user_count,
             desc='Exporting users',
         ):
-            has_node = user.has_node
-            has_node_outside_file_subset = (
-                user.has_node_outside_file_subset
-            )
-
             writer.writerow({
                 'guid': user.guid,
                 'full_name': user.fullname,
-                'email_address': user.username,
-                'has_any_node_without_addons_all_basefilenodes': False,
-                'has_any_node_without_addons_file_objects': (
-                    user.has_any_node_without_addons_file_objects
+                'username': user.username,
+                'has_valid_nodes': user.has_valid_nodes,
+                'has_node_with_addons_files': (
+                    user.has_node_with_addons_files
                 ),
-                'has_only_nodes_without_addons_all_basefilenodes': False,
-                'has_only_nodes_without_addons_file_objects': (
-                    has_node and not has_node_outside_file_subset
-                ),
-                'has_reg': user.has_reg,
+                'has_registrations': user.has_registrations,
             })
 
-    print(f'Export complete: {output_path}')
+            exported_count += 1
+
+    print(f'Export complete: {output_path}', flush=True)
+    print(f'Total users exported: {exported_count:,}', flush=True)
