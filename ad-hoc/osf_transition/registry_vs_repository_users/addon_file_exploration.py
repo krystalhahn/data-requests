@@ -1,11 +1,19 @@
 from django.db.models import Exists, OuterRef
 from django.db.models import Q
 
+# identify nodes that have no addons (excluding osfstorage)
+# forward and wiki addons added because these also seem to exist by default
+excluded_addons = {
+    'addons_osfstorage_node_settings',
+    'addons_forward_node_settings',
+    'addons_wiki_node_settings',
+}
+
 addon_fields = [
     field.name
     for field in Node._meta.get_fields()
     if field.name.startswith('addons_')
-    and field.name != 'addons_osfstorage_node_settings'
+    and field.name not in excluded_addons
 ]
 
 no_addons_condition = Q()
