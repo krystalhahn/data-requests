@@ -214,7 +214,7 @@ get_beacon_metrics <- function(
   # helper function: standardize search page names
   clean_search_page_name <- function(name, link) {
     dplyr::if_else(
-      link == "https://help.osf.io/search",
+      startsWith(name, "Search results for"),
       "Search results...",
       name
     )
