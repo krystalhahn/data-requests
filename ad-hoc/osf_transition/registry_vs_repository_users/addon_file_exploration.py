@@ -70,3 +70,48 @@ nodes_without_addons_files = base_nodes.filter(
 
 nodes_without_addons_files.count()
 
+# count users that have only projects with no addons
+valid_nodes = Node.objects.filter(
+    type='osf.node',
+    _contributors=OuterRef('pk'),
+    deleted__isnull=True,
+).exclude(
+    spam_status__in=[1, 2]
+)
+
+users_without_addons_files = OSFUser.objects.annotate(
+    has_node=Exists(valid_nodes),
+    has_node_with_addons_files=Exists(
+        valid_nodes.exclude(
+            pk__in=nodes_without_addons_files.values('pk')
+        )
+    )
+).filter(
+    has_node=True,
+    has_node_with_addons_files=False,
+)
+
+users_without_addons_files.count()
+
+users_with_nodes = OSFUser.objects.annotate(
+    has_node=Exists(valid_nodes),
+).filter(
+    has_node=True
+)
+
+users_with_nodes.count()
+
+valid_regs = Registration.objects.filter(
+    _contributors=OuterRef('pk'),
+    deleted__isnull=True,
+).exclude(
+    spam_status__in=[1, 2]
+)
+
+target_users = users_without_addons_files.annotate(
+    has_reg=Exists(valid_regs)
+)
+
+reg_users_without_addons_files = target_users.filter(
+    has_reg=True
+)
