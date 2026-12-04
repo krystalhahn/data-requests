@@ -39,3 +39,34 @@ nodes_without_files = base_nodes.filter(
     files__isnull=True,
 )
 nodes_without_files.count()
+# no files without files (node.files)
+# because nodes have a folder by default
+
+# just no "file" BaseFileNodes
+node_content_type = ContentType.objects.get_for_model(Node)
+
+active_basefilenodes = BaseFileNode.objects.filter(
+    target_content_type=node_content_type,
+    target_object_id=OuterRef('pk'),
+    deleted__isnull=True,
+    purged__isnull=True,
+)
+
+active_file_objects = active_basefilenodes.filter(
+    type__iregex=r'file$',
+)
+
+nodes_without_files = base_nodes.filter(
+    ~Exists(active_file_objects)
+)
+
+nodes_without_files.count()
+
+# both no addons or "file" BaseFileNodes
+nodes_without_addons_files = base_nodes.filter(
+    no_addons_condition,
+    ~Exists(active_file_objects)
+)
+
+nodes_without_addons_files.count()
+
