@@ -349,6 +349,7 @@ get_beacon_metrics <- function(
       ),
       cleaned_page_link = dplyr::case_when(
         cleaned_page_link == "https://help.osf.io/article/330-create-a-preregistration" ~ "https://help.osf.io/article/330-welcome-to-registrations",
+        cleaned_page_link == "https://help.osf.io/article/330-registrations" ~ "https://help.osf.io/article/330-welcome-to-registrations",
         TRUE ~ cleaned_page_link
       )
     ) %>%
