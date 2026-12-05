@@ -395,7 +395,7 @@ get_download_metrics <- function(
 download_metrics <- get_download_metrics(
   "~/Desktop/download_events_1130.csv",
   "weekly",
-  "2026-11-21",
+  "2026-11-22",
   "2026-11-29",
   cumulative = FALSE
 )
@@ -762,7 +762,7 @@ get_conversation_metrics <- function(
 conversation_metrics <- get_conversation_metrics(
   conversations_data_path = "~/Desktop/helpscout_conversations_1130.json",
   cadence = "weekly",
-  start = "2026-11-21",
+  start = "2026-11-22",
   end = "2026-11-29",
   cumulative = FALSE
 )
@@ -1389,7 +1389,7 @@ get_beacon_metrics <- function(
 beacon_metrics <- get_beacon_metrics(
   conversations_data_path = "~/Desktop/helpscout_conversations_1130.json",
   cadence = "weekly",
-  start = "2026-11-21",
+  start = "2026-11-22",
   end = "2026-11-29",
   cumulative = FALSE
 )
