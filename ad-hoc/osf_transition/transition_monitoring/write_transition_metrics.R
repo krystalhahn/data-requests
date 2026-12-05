@@ -400,6 +400,125 @@ download_metrics <- get_download_metrics(
   cumulative = FALSE
 )
 
+## check metrics ----
+# print row counts for metrics, new and existing rows
+# should be 0 new rows unless new download fields/dimensions are added
+
+check_download_metrics <- function(
+    download_metrics
+) {
+  
+  dl_metrics_n <- nrow(download_metrics)
+  print(paste("Download metrics rows: ", dl_metrics_n))
+  
+  # read existing sheet
+  existing_dl_master <- read_sheet(transition_sheet_url, sheet = "Downloads")%>%
+    mutate(across(where(is.character), ~ na_if(.x, "NA")))
+  
+  key_cols <- c("metric", "attribute", "attribute_2", "measure")
+  
+  # find which rows are new
+  new_rows <- download_metrics %>%
+    anti_join(existing_dl_master, by = key_cols)
+  # unless more fields are captured, downloads should have no new rows
+  
+  new_rows_n <- nrow(new_rows)
+  print(paste("New rows: ", new_rows_n))
+  
+  # find which rows are existing
+  existing_rows <- download_metrics %>%
+    semi_join(existing_dl_master, by = key_cols)
+  
+  existing_rows_n <- nrow(existing_rows)
+  print(paste("Existing rows: ", existing_rows_n))
+  
+  rows_match <- (new_rows_n + existing_rows_n) == dl_metrics_n
+  print(paste("Match?: ", rows_match))
+  
+  # return(existing_dl_master, new_rows, existing_rows)
+  
+}
+
+check_download_metrics(
+  download_metrics
+)
+
+write_download_metrics <- function(
+    existing_dl_master,
+    new_rows,
+    existing_rows
+) {
+  
+  current_week <- as.character(floor_date(Sys.Date(), "week", week_start = 7) - weeks(1))
+  # 
+  # # check that existing rows are in the same order as the existing_master sheet
+  # order_check <- existing_rows %>%
+  #   select(all_of(key_cols)) %>%
+  #   mutate(row_num = row_number()) %>%
+  #   left_join(
+  #     existing_dl_master %>% mutate(sheet_row = row_number()),
+  #     by = key_cols
+  #   )
+  
+  # # flag any mismatches
+  # mismatches <- order_check %>% filter(row_num != sheet_row)
+  # print(paste("Mismatched rows:", nrow(mismatches)))
+  # # mismatches will indicate that rows existing in the master are missing in the weekly metrics 
+  
+  existing_column <- existing_dl_master %>%
+    left_join(existing_rows, by = key_cols) %>%
+    select(!!current_week) %>%
+    mutate(
+      across(
+        everything(), ~ 
+          replace_na(.x, 0)
+      )
+    )
+  
+  new_rows_to_write <- existing_dl_master[0, ] %>%
+    mutate(attribute_2 = as.character(attribute_2)) %>%
+    bind_rows(
+      new_rows %>%
+        mutate(attribute_2 = as.character(attribute_2))
+    ) %>%
+    mutate(
+      across(
+        -all_of(key_cols),
+        ~ tidyr::replace_na(.x, 0)
+      )
+    )
+  
+  # helper function to generate column letter
+  col_to_letter <- function(n) {
+    paste0(LETTERS[(n - 1) %% 26 + 1])  # works for single letter columns
+  }
+  
+  first_empty_col <- ncol(existing_dl_master) + 1
+  
+  # write current week values to existing rows only
+  # same order as the sheet (so previous steps are crucial)
+  range_write(
+    transition_sheet_url,
+    existing_column,
+    sheet = "Downloads",
+    range = paste0(col_to_letter(first_empty_col), "1"), 
+    col_names = TRUE
+  )
+  
+  # append new rows at the bottom
+  if (nrow(new_rows) > 0) {
+    last_row <- nrow(existing_dl_master) + 1
+    range_write(
+      transition_sheet_url,
+      new_rows_to_write,
+      sheet = "Downloads",
+      range = paste0("A", last_row + 1),
+      col_names = FALSE
+    )
+  }
+  
+}
+
 ## write metrics ----
 
 write_download_metrics <- function(
