@@ -938,6 +938,11 @@ def get_weekly_nodes_made_public(backup_cutoff, exclude_later_made_private):
 
     print(f"Output written to {filename}")
 
+def print_section(title, number):
+    print("\n" + "━" * 50)
+    print(f"  {number}. {title.upper()}")
+    print("━" * 50)
+
 def try_extraction(description, func, *args, **kwargs):
     print(f"\n{description}")
 
@@ -954,18 +959,23 @@ def main(backup_cutoff):
         datetime.strptime(backup_cutoff, "%Y-%m-%d") - timedelta(weeks=2)
     ).strftime("%Y-%m-%d")
 
+    print_section("USER LOGINS",  1)
     try_extraction("Count users who logged in since transition...", 
                     count_weekly_user_logins, backup_cutoff)
-    
+
+    print_section("DOWNLOADS", 2)
     try_extraction("Pull download data...", 
                     get_download_events, start_date)
 
+    print_section("HELP DESK CONVERSATIONS", 3)
     try_extraction("Pull help desk conversations...", 
                     fetch_helpscout_api_conversations, start_date)
 
+    print_section("HELP GUIDES", 4)
     try_extraction("Pull help desk article views...", 
                     fetch_helpscout_api_article_views, backup_cutoff)
 
+    print_section("NODE ACTIVITY", 5)
     print("\nPull aggregated node and user actions...")
 
     try_extraction("    Count active users...", 
