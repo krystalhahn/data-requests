@@ -40,7 +40,7 @@ downloads_actors <- bind_rows(
 # 1, 2, 3, 4, 5+ times
 downloads_actors <- downloads_actors %>%
   mutate(
-    successful = case_when(
+    successful_download = case_when(
       download_type %in% c("folder_zip", "project") ~ zip_completed,
       TRUE ~ NA
     )
@@ -90,3 +90,24 @@ rolling_metrics <- function(data, window) {
       )
     )
 }
+
+downloads_actors <- downloads_actors %>%
+  arrange(created) %>%
+  group_by(actor_type, actor_id) %>%
+  rolling_metrics(hours(2)) %>%
+  rename_with( 
+    ~ paste0(.x, "_2h"), 
+    c(attempts, successful, unsuccessful, volume, successful_volume)
+  ) %>%
+  rolling_metrics(hours(24)) %>%
+  rename_with(
+    ~ paste0(.x, "_24h"), 
+    c(attempts, successful, unsuccessful, volume, successful_volume)
+  ) %>%
+  ungroup() %>%
+  mutate(
+    volume_gb_2h = volume_2h / 1e9,
+    successful_volume_gb_2h = successful_volume_2h / 1e9,
+    volume_gb_24h = volume_24h / 1e9,
+    successful_volume_gb_24h = successful_volume_24h / 1e9
+  )
