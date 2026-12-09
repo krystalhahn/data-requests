@@ -34,3 +34,14 @@ downloads_actors <- bind_rows(
       actor_id = user_agent
     )
 )
+
+## Short term (2 hrs) ----
+# same file or zip (folder or project) successfully downloaded 0 (?) times
+# 1, 2, 3, 4, 5+ times
+downloads_actors <- downloads_actors %>%
+  mutate(
+    successful = case_when(
+      download_type %in% c("folder_zip", "project") ~ zip_completed,
+      TRUE ~ NA
+    )
+  )
