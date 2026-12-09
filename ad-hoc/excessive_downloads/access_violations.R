@@ -4,7 +4,7 @@ library(tidyr)
 library(lubridate)
 library(slider)
 
-downloads_all <- read_csv("~/Desktop/download_events_1130.csv")
+downloads_all <- read_csv("~/Desktop/download_events_1207.csv")
 
 colnames(downloads_all)
 
@@ -14,7 +14,7 @@ colnames(downloads_all)
 # authenticated user vs unauthenticated user (by IP) vs unauthenticated user (by user agent)
 downloads_actors <- bind_rows(
   downloads_all %>%
-    filter(!is.na(user_id)) %>%
+    filter(!is.na(user_guid)) %>%
     mutate(
       actor_type = "Authenticated",
       actor_id = as.character(user_id)
