@@ -45,3 +45,48 @@ downloads_actors <- downloads_actors %>%
       TRUE ~ NA
     )
   )
+
+# helper function counting total downloads within specified time window
+rolling_count <- function(date, window) {
+  slide_index_dbl(
+    rep(1L, length(date)),
+    date,
+    sum,
+    .before = window
+  )
+}
+
+# helper function calculating rolling sum over specified time window
+rolling_sum <- function(x, date, window) {
+  slide_index_dbl(
+    x,
+    date,
+    ~ if (all(is.na(.x))) NA_real_ else sum(.x, na.rm = TRUE),
+    .before = window
+  )
+}
+
+# helper function to calculate metrics for specified time window
+rolling_metrics <- function(data, window) {
+  data %>%
+    mutate(
+      attempts = rolling_count(created, window),
+      
+      successful = rolling_sum(
+        successful_download, created, window
+      ),
+      
+      unsuccessful = rolling_sum(
+        1L - successful_download, created, window
+      ),
+      
+      volume = rolling_sum(
+        size_bytes, created, window
+      ),
+      
+      successful_volume = rolling_sum(
+        if_else(successful_download == 1L, size_bytes, NA_real_),
+        created, window
+      )
+    )
+}
