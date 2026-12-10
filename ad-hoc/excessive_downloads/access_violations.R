@@ -43,7 +43,7 @@ downloads_actors <- downloads_all %>%
     )
   }
 
-## Short term (2 hrs) ----
+## Short term (2 hrs) vs Long term (24 hrs) ----
 # same file or zip (folder or project) successfully downloaded 0 (?) times
 # 1, 2, 3, 4, 5+ times
 downloads_actors <- downloads_actors %>%
@@ -53,6 +53,10 @@ downloads_actors <- downloads_actors %>%
       TRUE ~ NA
     )
   )
+
+### Authenticated users first ----
+downloads_authenticated <- downloads_actors %>%
+  filter(actor_type == "Authenticated")
 
 # helper function counting total downloads within specified time window
 rolling_count <- function(date, window) {
@@ -99,7 +103,7 @@ rolling_metrics <- function(data, window) {
     )
 }
 
-downloads_actors <- downloads_actors %>%
+downloads_authenticated <- downloads_authenticated %>%
   arrange(created) %>%
   group_by(actor_type, actor_id) %>%
   rolling_metrics(hours(2)) %>%
