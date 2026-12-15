@@ -134,7 +134,7 @@ def fetch_helpscout_api_conversations(start_date):
     print("Output written to /tmp/helpscout_conversations.json")
 
 @timeit
-def fetch_helpscout_api_article_views():
+def fetch_helpscout_api_article_views(backup_cutoff):
 
     HELP_SCOUT_TOKEN = os.environ["HELP_SCOUT_TOKEN"]
 
