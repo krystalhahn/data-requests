@@ -32,6 +32,17 @@ account_merges_wide <- account_merges %>%
       secondary_orcid
     ),
     names_glue = "{identity_position}_{str_remove(.value, '^secondary_')}"
+  ) %>%
+  select(
+    primary_guid, primary_fullname, primary_username, primary_orcid,
+    secondary_guid, secondary_fullname, secondary_username, secondary_orcid,
+    order(match(
+      names(.),
+      unlist(lapply(
+        3:max(as.integer(str_extract(names(.), "(?<=identity_)\\d+")), na.rm = TRUE),
+        \(i) paste0("identity_", i, c("_guid", "_fullname", "_username", "_orcid"))
+      ))
+    ))
   )
 
 write_sheet(account_merges_wide, sheet_url, sheet = "2026-12-07")
