@@ -1,0 +1,37 @@
+library(readr)
+library(dplyr)
+library(tidyr)
+library(tidyverse)
+library(lubridate)
+
+account_merges <- read_csv("~/Desktop/account_merges.csv")
+
+account_merges_wide <- account_merges %>%
+  arrange(primary_guid, secondary_guid) %>%
+  group_by(primary_guid) %>%
+  mutate(
+    identity_position = if_else(
+      row_number() == 1,
+      "secondary",
+      paste0("identity_", row_number() + 1)
+    )
+  ) %>%
+  ungroup() %>%
+  pivot_wider(
+    id_cols = c(
+      primary_guid,
+      primary_fullname,
+      primary_username,
+      primary_orcid
+    ),
+    names_from = identity_position,
+    values_from = c(
+      secondary_guid,
+      secondary_fullname,
+      secondary_username,
+      secondary_orcid
+    ),
+    names_glue = "{identity_position}_{str_remove(.value, '^secondary_')}"
+  )
+
+write_sheet(account_merges_wide, sheet_url, sheet = "2026-12-07")
