@@ -46,3 +46,30 @@ account_merges_wide <- account_merges %>%
   )
 
 write_sheet(account_merges_wide, sheet_url, sheet = "2026-12-07")
+
+format_summary <- merged_accounts %>%
+  select(
+    secondary_fullname,
+    secondary_username,
+    secondary_orcid
+  ) %>%
+  pivot_longer(
+    everything(),
+    names_to = "column",
+    values_to = "value"
+  ) %>%
+  mutate(
+    format = case_when(
+      is.na(value) | value == "" ~ "Missing",
+      str_detect(value, "^[[:alnum:]]{5}$") ~ "GUID",
+      str_detect(value, "^[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{4}$") ~ "ORCID",
+      str_detect(value, "@") ~ "Email",
+      TRUE ~ "Other"
+    )
+  ) %>%
+  count(column, format, name = "count") %>%
+  pivot_wider(
+    names_from = format,
+    values_from = count,
+    values_fill = 0
+  )
