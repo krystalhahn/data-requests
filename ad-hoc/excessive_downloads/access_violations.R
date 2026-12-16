@@ -8,6 +8,19 @@ downloads_all <- read_csv("~/Desktop/download_events_1207.csv")
 
 colnames(downloads_all)
 
+downloads_all <- downloads_all %>%
+  mutate(
+    object_id = paste(
+      coalesce(resource_guid, ""),
+      coalesce(path, ""),
+      sep = "/"
+    ),
+    successful_download = case_when(
+      download_type %in% c("folder_zip", "project") ~ zip_completed,
+      TRUE ~ NA
+    )
+  )
+
 # Tracking access violations ----
 
 # BY USER ----
