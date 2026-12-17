@@ -71,3 +71,14 @@ get_file_occurrences <- function(data, window, window_label) {
     ) %>%
     mutate(window = window_label)
 }
+
+# only attempts because file download success is not recorded
+files_attempts_2h <- get_file_occurrences(
+  files_attempts_data, hours(2), "2h"
+)
+gc()
+
+files_attempts_24h <- get_file_occurrences(
+  files_attempts_data, hours(24), "24h"
+)
+gc()
