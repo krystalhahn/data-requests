@@ -37,83 +37,50 @@ downloads_ua <- downloads_all %>%
   filter(is.na(user_id), !is.na(user_agent)) %>%
   mutate(actor_id = user_agent)
 
-## Short term (2 hrs) vs Long term (24 hrs) ----
-# same file or zip (folder or project) successfully downloaded 0 (?) times
-# 1, 2, 3, 4, 5+ times
-downloads_actors <- downloads_actors %>%
-  mutate(
-    successful_download = case_when(
-      download_type %in% c("folder_zip", "project") ~ zip_completed,
-      TRUE ~ NA
-    )
-  )
-
-### Authenticated users first ----
-downloads_authenticated <- downloads_actors %>%
-  filter(actor_type == "Authenticated")
-
-# helper function counting total downloads within specified time window
-rolling_count <- function(date, window) {
-  slide_index_dbl(
-    rep(1L, length(date)),
-    date,
-    sum,
-    .before = window
-  )
+# assign downloads to non-overlapping occurrences
+assign_occurrence <- function(date, window) {
+  
+  occurrence_id <- integer(length(date))
+  
+  if (length(date) == 0) {
+    return(occurrence_id)
+  }
+  
+  occurrence <- 1L
+  occurrence_start <- date[1]
+  
+  occurrence_id[1] <- occurrence
+  
+  if (length(date) < 2) {
+    return(occurrence_id)
+  }
+  
+  for (i in 2:length(date)) {
+    
+    if (date[i] > occurrence_start + window) {
+      occurrence <- occurrence + 1L
+      occurrence_start <- date[i]
+    }
+    
+    occurrence_id[i] <- occurrence
+  }
+  
+  occurrence_id
 }
 
-# helper function calculating rolling sum over specified time window
-rolling_sum <- function(x, date, window) {
-  slide_index_dbl(
-    x,
-    date,
-    ~ if (all(is.na(.x))) NA_real_ else sum(.x, na.rm = TRUE),
-    .before = window
-  )
-}
-
-# helper function to calculate metrics for specified time window
-rolling_metrics <- function(data, window) {
+get_occurrences <- function(data, window, window_label) {
+  
   data %>%
+    arrange(created) %>%
+    group_by(actor_id, object_id) %>%
     mutate(
-      attempts = rolling_count(created, window),
-      
-      successful = rolling_sum(
-        successful_download, created, window
-      ),
-      
-      unsuccessful = rolling_sum(
-        1L - successful_download, created, window
-      ),
-      
-      volume = rolling_sum(
-        size_bytes, created, window
-      ),
-      
-      successful_volume = rolling_sum(
-        if_else(successful_download == 1L, size_bytes, NA_real_),
-        created, window
-      )
-    )
+      occurrence_id = assign_occurrence(created, window)
+    ) %>%
+    group_by(actor_id, object_id, occurrence_id) %>%
+    summarise(
+      attempts = n(),
+      successful = sum(successful_download == TRUE, na.rm = TRUE),
+      .groups = "drop"
+    ) %>%
+    mutate(window = window_label)
 }
-
-downloads_authenticated <- downloads_authenticated %>%
-  arrange(created) %>%
-  group_by(actor_type, actor_id) %>%
-  rolling_metrics(hours(2)) %>%
-  rename_with( 
-    ~ paste0(.x, "_2h"), 
-    c(attempts, successful, unsuccessful, volume, successful_volume)
-  ) %>%
-  rolling_metrics(hours(24)) %>%
-  rename_with(
-    ~ paste0(.x, "_24h"), 
-    c(attempts, successful, unsuccessful, volume, successful_volume)
-  ) %>%
-  ungroup() %>%
-  mutate(
-    volume_gb_2h = volume_2h / 1e9,
-    successful_volume_gb_2h = successful_volume_2h / 1e9,
-    volume_gb_24h = volume_24h / 1e9,
-    successful_volume_gb_24h = successful_volume_24h / 1e9
-  )
