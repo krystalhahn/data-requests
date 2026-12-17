@@ -25,3 +25,17 @@ files_attempts_data <- downloads_all %>%
     download_type
   ) %>%
   arrange(object_id, created)
+
+get_file_occurrences <- function(data, window, window_label) {
+  data %>%
+    group_by(object_id) %>%
+    mutate(
+      occurrence_id = assign_occurrence(created, window)
+    ) %>%
+    group_by(object_id, occurrence_id) %>%
+    summarise(
+      downloads = n(),
+      .groups = "drop"
+    ) %>%
+    mutate(window = window_label)
+}
