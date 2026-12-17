@@ -26,7 +26,39 @@ files_attempts_data <- downloads_all %>%
   ) %>%
   arrange(object_id, created)
 
+# assign downloads to non-overlapping occurrences
+assign_occurrence <- function(date, window) {
+  
+  occurrence_id <- integer(length(date))
+  
+  if (length(date) == 0) {
+    return(occurrence_id)
+  }
+  
+  occurrence <- 1L
+  occurrence_start <- date[1]
+  
+  occurrence_id[1] <- occurrence
+  
+  if (length(date) < 2) {
+    return(occurrence_id)
+  }
+  
+  for (i in 2:length(date)) {
+    
+    if (date[i] > occurrence_start + window) {
+      occurrence <- occurrence + 1L
+      occurrence_start <- date[i]
+    }
+    
+    occurrence_id[i] <- occurrence
+  }
+  
+  occurrence_id
+}
+
 get_file_occurrences <- function(data, window, window_label) {
+  
   data %>%
     group_by(object_id) %>%
     mutate(
