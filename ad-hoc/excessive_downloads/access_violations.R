@@ -120,3 +120,41 @@ successful_24h_0 <- get_occurrences(
   hours(24),
   "24h"
 )
+
+auth_count_summary_0 <- bind_rows(
+  
+  bind_rows(attempts_2h_0, attempts_24h_0) %>%
+    mutate(
+      type = "attempt",
+      download_count = attempts
+    ),
+  
+  bind_rows(successful_2h_0, successful_24h_0) %>%
+    mutate(
+      type = "successful",
+      download_count = successful
+    )
+  
+) %>%
+  mutate(
+    bucket = case_when(
+      download_count == 0 ~ "0",
+      download_count == 1 ~ "1",
+      download_count == 2 ~ "2",
+      download_count == 3 ~ "3",
+      download_count == 4 ~ "4",
+      download_count >= 5 ~ "5+"
+    )
+  ) %>%
+  count(type, window, bucket, name = "count") %>%
+  complete(
+    type = c("attempt", "successful"),
+    window = c("2h", "24h"),
+    bucket = c("0", "1", "2", "3", "4", "5+"),
+    fill = list(count = 0)
+  ) %>%
+  select(type, window, bucket, count) %>%
+  arrange(type, window, bucket)
+
+# set summary_sheet to gsheet link
+write_sheet(auth_count_summary_0, summary_sheet)
