@@ -82,3 +82,35 @@ files_attempts_24h <- get_file_occurrences(
   files_attempts_data, hours(24), "24h"
 )
 gc()
+
+files_summary <- bind_rows(
+  
+  bind_rows(files_attempts_2h, files_attempts_24h) %>%
+    mutate(type = "attempt"),
+  
+) %>%
+  mutate(
+    bucket = factor(
+      case_when(
+        downloads >= 2 & downloads <= 9 ~ "2-9",
+        downloads >= 10 & downloads <= 25 ~ "10-25",
+        downloads >= 26 & downloads <= 99 ~ "26-99",
+        downloads >= 100 ~ "100+"
+      ),
+      levels = c("2-9", "10-25", "26-99", "100+")
+    ),
+    window = factor(window, levels = c("2h", "24h"))
+  ) %>%
+  filter(!is.na(bucket)) %>%
+  count(type, window, bucket, name = "count") %>%
+  complete(
+    type = c("attempt"),
+    window = c("2h", "24h"),
+    bucket = c("2-9", "10-25", "26-99", "100+"),
+    fill = list(count = 0)
+  ) %>%
+  select(type, window, bucket, count) %>%
+  arrange(type, window, bucket)
+
+# set summary_sheet to gsheet link
+write_sheet(files_summary %>% rename(file_count = count), summary_sheet, "file_count_summary")
