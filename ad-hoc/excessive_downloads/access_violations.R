@@ -84,3 +84,39 @@ get_occurrences <- function(data, window, window_label) {
     ) %>%
     mutate(window = window_label)
 }
+
+attempts_2h_0 <- get_occurrences(
+  downloads_auth %>%
+    filter(object_id != "/", !is.na(created)),
+  hours(2),
+  "2h"
+)
+
+attempts_24h_0 <- get_occurrences(
+  downloads_auth %>%
+    filter(object_id != "/", !is.na(created)),
+  hours(24),
+  "24h"
+)
+
+successful_2h_0 <- get_occurrences(
+  downloads_auth %>%
+    filter(
+      object_id != "/",
+      !is.na(created),
+      download_type %in% c("folder_zip", "project")
+    ),
+  hours(2),
+  "2h"
+)
+
+successful_24h_0 <- get_occurrences(
+  downloads_auth %>%
+    filter(
+      object_id != "/",
+      !is.na(created),
+      download_type %in% c("folder_zip", "project")
+    ),
+  hours(24),
+  "24h"
+)
