@@ -167,6 +167,7 @@ write_sheet(auth_count_summary_0, summary_sheet)
 ## user download volume ----
 # total download volume per IP/user is __ GB
 # 50-99, 100-249, 250-499, 500-749, 750-999 GB, 1TB+
+
 auth_volume_data <- downloads_auth %>%
   filter(
     object_id != "/",
@@ -251,3 +252,38 @@ auth_volume_summary <- bind_rows(
   arrange(type, window, bucket)
 
 write_sheet(auth_volume_summary, summary_sheet)
+
+## user concurrent download count ----
+# user has __ concurrent downloads (within one minute)
+# 2, 3, 4, 5+ downloads
+
+# assign concurrency group ID to each download
+assign_concurrent <- function(date) {
+  
+  group_id <- integer(length(date))
+  
+  if (length(date) == 0) {
+    return(group_id)
+  }
+  
+  group <- 1L
+  group_start <- date[1]
+  
+  group_id[1] <- group
+  
+  if (length(date) < 2) {
+    return(group_id)
+  }
+  
+  for (i in 2:length(date)) {
+    
+    if (date[i] >= group_start + seconds(60)) {
+      group <- group + 1L
+      group_start <- date[i]
+    }
+    
+    group_id[i] <- group
+  }
+  
+  group_id
+}
