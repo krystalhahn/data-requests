@@ -230,3 +230,24 @@ auth_successful_volume_2h <- get_volume_summary(
 auth_successful_volume_24h <- get_volume_summary(
   auth_volume_successful_data, hours(24), "24h", "successful"
 )
+
+auth_volume_summary <- bind_rows(
+  auth_attempt_volume_2h,
+  auth_attempt_volume_24h,
+  auth_successful_volume_2h,
+  auth_successful_volume_24h
+) %>%
+  complete(
+    type,
+    window,
+    bucket = factor(
+      c("50-99 GB", "100-249 GB", "250-499 GB",
+        "500-749 GB", "750-999 GB", "1TB+"),
+      levels = c("50-99 GB", "100-249 GB", "250-499 GB",
+                 "500-749 GB", "750-999 GB", "1TB+")
+    ),
+    fill = list(count = 0)
+  ) %>%
+  arrange(type, window, bucket)
+
+write_sheet(auth_volume_summary, summary_sheet)
