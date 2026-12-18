@@ -68,6 +68,7 @@ assign_occurrence <- function(date, window) {
   occurrence_id
 }
 
+# get occurrences based on 2h or 24h window
 get_occurrences <- function(data, window, window_label) {
   
   data %>%
@@ -84,6 +85,10 @@ get_occurrences <- function(data, window, window_label) {
     ) %>%
     mutate(window = window_label)
 }
+
+## user download count ----
+# same file or zip (folder or project) successfully downloaded __ times
+# 1, 2, 3, 4, 5+ times
 
 attempts_2h_0 <- get_occurrences(
   downloads_auth %>%
@@ -158,3 +163,54 @@ auth_count_summary_0 <- bind_rows(
 
 # set summary_sheet to gsheet link
 write_sheet(auth_count_summary_0, summary_sheet)
+
+## user download volume ----
+# total download volume per IP/user is __ GB
+# 50-99, 100-249, 250-499, 500-749, 750-999 GB, 1TB+
+auth_volume_data <- downloads_auth %>%
+  filter(
+    object_id != "/",
+    !is.na(created)
+  ) %>%
+  select(
+    actor_id,
+    created,
+    size_bytes, 
+    successful_download
+  ) %>%
+  arrange(actor_id, created)
+
+auth_volume_successful_data <- auth_volume_data %>%
+  filter(successful_download == TRUE)
+
+get_volume_summary <- function(data, window, window_label, type) {
+  data %>%
+    group_by(actor_id) %>%
+    mutate(occurrence_id = assign_occurrence(created, window)) %>%
+    group_by(actor_id, occurrence_id) %>%
+    summarise(
+      volume_gb = sum(size_bytes, na.rm = TRUE) / 1e9,
+      .groups = "drop"
+    ) %>%
+    mutate(
+      bucket = cut(
+        volume_gb,
+        breaks = c(50, 100, 250, 500, 750, 1000, Inf),
+        labels = c(
+          "50-99 GB",
+          "100-249 GB",
+          "250-499 GB",
+          "500-749 GB",
+          "750-999 GB",
+          "1TB+"
+        ),
+        right = FALSE
+      )
+    ) %>%
+    filter(!is.na(bucket)) %>%
+    count(bucket, name = "count") %>%
+    mutate(
+      type = type,
+      window = window_label
+    )
+}
