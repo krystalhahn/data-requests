@@ -352,3 +352,27 @@ get_concurrent_results <- function(data, type) {
     events = events_5
   )
 }
+
+concurrent_attempts <- get_concurrent_results(
+  downloads_auth,
+  "attempt"
+)
+
+concurrent_successful <- get_concurrent_results(
+  downloads_auth,
+  "successful"
+)
+
+concurrent_summary <- bind_rows(
+  concurrent_attempts$summary %>%
+    mutate(type = "attempt"),
+  
+  concurrent_successful$summary %>%
+    mutate(type = "successful")
+) %>%
+  select(type, bucket, count) %>%
+  arrange(type, bucket)
+
+write_sheet(concurrent_summary %>% rename(auth_count = count),
+            summary_sheet,
+            "user_concurrent_count")
