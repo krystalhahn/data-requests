@@ -214,3 +214,19 @@ get_volume_summary <- function(data, window, window_label, type) {
       window = window_label
     )
 }
+
+auth_attempt_volume_2h <- get_volume_summary(
+  auth_volume_data, hours(2), "2h", "attempt"
+)
+
+auth_attempt_volume_24h <- get_volume_summary(
+  auth_volume_data, hours(24), "24h", "attempt"
+)
+
+auth_successful_volume_2h <- get_volume_summary(
+  auth_volume_successful_data, hours(2), "2h", "successful"
+)
+
+auth_successful_volume_24h <- get_volume_summary(
+  auth_volume_successful_data, hours(24), "24h", "successful"
+)
