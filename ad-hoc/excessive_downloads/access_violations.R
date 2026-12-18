@@ -287,3 +287,68 @@ assign_concurrent <- function(date) {
   
   group_id
 }
+
+# summarize concurrent download counts and 5+ count events
+get_concurrent_results <- function(data, type) {
+  
+  event_data <- data %>%
+    mutate(event_row = row_number()) %>%
+    filter(!is.na(created))
+  
+  # if only successful is specified
+  if (type == "successful") {
+    event_data <- event_data %>%
+      filter(successful_download == TRUE)
+  }
+  
+  # assign concurrency IDs using only necessary columns
+  event_data <- event_data %>%
+    select(event_row, actor_id, created) %>%
+    arrange(actor_id, created) %>%
+    group_by(actor_id) %>%
+    mutate(concurrent_id = assign_concurrent(created)) %>%
+    ungroup()
+  
+  # count downloads per concurrency group
+  concurrent_downloads <- event_data %>%
+    count(actor_id, concurrent_id, name = "downloads")
+  
+  # summarize groups containing 2+ downloads
+  concurrent_summary <- concurrent_downloads %>%
+    filter(downloads >= 2) %>%
+    mutate(
+      bucket = factor(
+        case_when(
+          downloads == 2 ~ "2",
+          downloads == 3 ~ "3",
+          downloads == 4 ~ "4",
+          downloads >= 5 ~ "5+"
+        ),
+        levels = c("2", "3", "4", "5+")
+      )
+    ) %>%
+    count(bucket, name = "count") %>%
+    complete(
+      bucket = factor(
+        c("2", "3", "4", "5+"),
+        levels = c("2", "3", "4", "5+")
+      ),
+      fill = list(count = 0)
+    ) %>%
+    arrange(bucket)
+  
+  # identify original event rows belonging to 5+ groups
+  events_5 <- event_data %>%
+    semi_join(
+      concurrent_downloads %>%
+        filter(downloads >= 5) %>%
+        select(actor_id, concurrent_id),
+      by = c("actor_id", "concurrent_id")
+    ) %>%
+    select(event_row, concurrent_id)
+  
+  list(
+    summary = concurrent_summary,
+    events = events_5
+  )
+}
